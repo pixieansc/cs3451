@@ -14,7 +14,7 @@ out vec4 outputColor;           /* output color */
 //// We set the default value to be 1.0.
 /////////////////////////////////////////////////////
 
-#define Time (iTime*1.0)            
+#define Time (iTime*4)            
 
 #define PI 3.14159265359
 #define TWO_PI 6.28318530718
@@ -23,12 +23,12 @@ out vec4 outputColor;           /* output color */
 #define NUM_EMISSION 30.        /* number of emission particles */
 #define NUM_FIREWORKS 5         /* number of fireworks */
 #define DURATION 3.             /* duration of each fireworks period */
+#define MOD3 vec3(.1031,.11369,.13787)
 
 const vec2 g = vec2(.0, -Gravity); /* gravity */
 
 /* Better hash functions
 
-#define MOD3 vec3(.1031,.11369,.13787)
 // return random float between 0 and 1
 float hash1d(float p) {
     float p1 = fract(p * MOD3.x);
@@ -115,7 +115,8 @@ vec3 renderParticle(vec2 fragPos, vec2 particlePos, float brightness, vec3 color
     vec3 fragColor = vec3(0.0);
 
 	/* your implementation starts */
-      
+    float d = length(fragPos - particlePos);
+    fragColor = color * brightness / d;
 	
     /* your implementation ends */
 
@@ -136,16 +137,18 @@ vec3 renderParticle(vec2 fragPos, vec2 particlePos, float brightness, vec3 color
 
 vec3 renderStars(vec2 fragPos)
 {
-    vec3 fragColor = vec3(0.01, 0.04, 0.3);
+    vec3 fragColor = vec3(0.01, 0.01, 0.1);
     float t = Time;
 
     for(float i = 0.; i < NUM_STAR; i++){
         vec2 pos = (hash2d(i) - .5) * iResolution.xy / iResolution.y;
 
-        float brightness = .0004;
+        float brightness = .0006;
 
         /* your implementation starts */
-
+        brightness *= sin(t * 3.0 + i * 10.0) * 0.5 + 0.5;
+        vec3 color = vec3(1.0); 
+        fragColor += renderParticle(fragPos, pos, brightness, color);
         
         /* your implementation ends */
     }
@@ -164,7 +167,7 @@ vec2 moveParticle(vec2 initPos, vec2 initVel, float t)
     vec2 currentPos = initPos;
 
     /* your implementation starts */
-
+    currentPos += initVel * t + 0.5 * g * t * t;
 
     /* your implementation ends */
 
@@ -186,13 +189,55 @@ vec3 simSingleParticle(vec2 fragPos, vec2 initPos, vec2 initVel, float t, float 
     vec3 fragColor = vec3(0.0);
 
     /* your implementation starts */
-
+    vec2 currentPos = moveParticle(initPos, initVel, t);
+    fragColor = renderParticle(fragPos, currentPos, brightness, color);
     
     /* your implementation ends */
 
     return fragColor;
 }
 
+// heart shape
+vec2 heartVel(float i, float total)
+{
+    float theta = (i / total) * TWO_PI;
+    float x = 16.0 * pow(sin(theta), 3.0);
+    float y = 13.0 * cos(theta) - 5.0 * cos(2.0 * theta) - 2.0 * cos(3.0 * theta) - cos(4.0 * theta);
+    return vec2(x, y) * 0.03; 
+}
+
+// smiley face
+vec2 smileyVel(float i, float total)
+{
+    float outlineCount = floor(total * 0.65); // 65% of particles for the circle outline
+    
+    if (i < outlineCount) {
+        float theta = (i / outlineCount) * TWO_PI;
+        return vec2(cos(theta), sin(theta)) * 0.5;
+    } 
+    else if (i < outlineCount + 1.0) {
+        // Left eye
+        return vec2(-0.18, 0.16);
+    } 
+    else if (i < outlineCount + 2.0) {
+        // Right eye
+        return vec2(0.18, 0.16);
+    } 
+    else {
+        // Smile arc (remaining particles)
+        float smileCount = total - outlineCount - 2.0;
+        float u = (i - outlineCount - 2.0) / max(1.0, smileCount - 1.0);
+        float theta = mix(-PI * 0.85, -PI * 0.15, u); // bottom arc
+        return vec2(cos(theta), sin(theta)) * 0.28;
+    }
+}
+
+// random float between 0 and 1
+float hash1d_better(float p) {
+    float p1 = fract(p * MOD3.x);
+    p1 += dot(vec2(p1, p1), vec2(19.19, 13.13));
+    return fract(p1 * 17.33);
+}
 /////////////////////////////////////////////////////
 //// Step 4: simulating fireworks
 //// You will implement the animation of a fireworks explosion in this function.
@@ -208,7 +253,7 @@ vec3 simSingleParticle(vec2 fragPos, vec2 initPos, vec2 initVel, float t, float 
 //// After implementing this step, you can test the fireworks effect by uncommenting the block of Step 4 in mainImage().
 /////////////////////////////////////////////////////
 
-vec3 simSingleFirework(vec2 fragPos, vec2 launchPos, vec2 launchVel, float t, vec3 color)
+vec3 simSingleFirework(vec2 fragPos, vec2 launchPos, vec2 launchVel, float t, vec3 color, float random)
 {
     vec3 fragColor = vec3(0.0);
     float emitTime = 1.5;
@@ -224,10 +269,21 @@ vec3 simSingleFirework(vec2 fragPos, vec2 launchPos, vec2 launchVel, float t, ve
         vec2 emitPos = moveParticle(launchPos, launchVel, emitTime);
 
         for(float i = 0.; i < NUM_EMISSION; i++){
-            vec2 emitVel = hash2d_polar(i) * .7; // random direction with max magnitude 0.7
+            vec2 emitVel; // declare variable
+
+            if (random < 1) { 
+                emitVel = hash2d_polar(i) * .9; // original firework
+            } else if(random < 2) {
+                emitVel = heartVel(i, NUM_EMISSION);
+            } else {
+                emitVel = smileyVel(i, NUM_EMISSION);
+            }
 
             /* your implementation starts */
-
+            float fade = max(0.0, 1.0 - emitT / (DURATION - emitTime));
+            float flicker = sin(emitT * 20.0 + i * 5.0) * 0.5 + 0.5;
+            float brightness = 0.002 * fade * flicker;
+            fragColor += simSingleParticle(fragPos, emitPos, emitVel, emitT, brightness, color);
 
             /* your implementation ends */
         }
@@ -246,11 +302,13 @@ vec3 renderFireworks(vec2 fragPos)
         float t = mod(relTime, DURATION);
         float idx = floor(relTime / DURATION);
 
-        vec2 launchPos = vec2((hash1d(idx) - .5) * iResolution.x / iResolution.y, -0.5);
-        vec2 launchVel = vec2(-launchPos.x * 0.66, hash1d(lauchTime + 1.) * 0.3 + .9);
+        vec2 launchPos = vec2((hash1d(idx) - .5) * iResolution.x / iResolution.y * 0.4, -0.5);
+        vec2 launchVel = vec2((hash1d(idx + lauchTime) - 0.5) * 0.1, hash1d(lauchTime + 1.) * 0.3 + .9);
         vec3 color = sin(40. * hash3d(lauchTime) * idx) * 0.25 + 0.75;
 
-        fragColor += simSingleFirework(fragPos, launchPos, launchVel, t, color);
+        float random = hash1d_better(i + idx * 520) * 3.0;
+
+        fragColor += simSingleFirework(fragPos, launchPos, launchVel, t, color, random);
     }
 
     return fragColor;
@@ -263,36 +321,36 @@ void mainImage(out vec4 outputColor, in vec2 fragCoord)
 
     vec3 fragColor = vec3(0.0);
 
-    //// Step 1: render single particle
-    {
-        vec2 pos = vec2(0., 0.);
-        float brightness = 0.005;
-        vec3 color = vec3(0.15, 0.71, 0.92);
-        fragColor = renderParticle(fragPos, pos, brightness, color);
-    }
+    // //// Step 1: render single particle
+    // {
+    //     vec2 pos = vec2(0., 0.);
+    //     float brightness = 0.005;
+    //     vec3 color = vec3(0.15, 0.71, 0.92);
+    //     fragColor = renderParticle(fragPos, pos, brightness, color);
+    // }
 
-    //// Step 2: render starry sky
-    //// Uncomment the following block to test your Step 2 implementation
-    //{
+    // // Step 2: render starry sky
+    // // Uncomment the following block to test your Step 2 implementation
+    // {
     //    fragColor = renderStars(fragPos);
-    //}
+    // }
 
-    //// Step 3: simulate single particle
-    //// Uncomment the following block to test your Step 3 implementation
-    //{
+    // // Step 3: simulate single particle
+    // // Uncomment the following block to test your Step 3 implementation
+    // {
     //    vec2 initPos = vec2(-0.5, -0.5);
     //    vec2 initVel = vec2(0.4, 1.);
     //    float t = mod(Time, DURATION);
     //    float brightnes = .005;
     //    vec3 color = vec3(0.15, 0.71, 0.92);
     //    fragColor = renderStars(fragPos) + simSingleParticle(fragPos, initPos, initVel, t, brightnes, color);
-    //}
+    // }
     
-    //// Step 4: simulate fireworks
-    //// Uncomment the following block to test your Step 4 implementation
-    //{
-    //    fragColor = renderStars(fragPos) + renderFireworks(fragPos);
-    //}
+    // Step 4: simulate fireworks
+    // Uncomment the following block to test your Step 4 implementation
+    {
+       fragColor = renderStars(fragPos) + renderFireworks(fragPos);
+    }
     
     outputColor = vec4(fragColor, 1.0);
 }
