@@ -38,272 +38,74 @@ public:
 
     virtual void Initialize_Data()
     {
-        //// Load all the shaders you need for the scene 
-        //// In the function call of Add_Shader_From_File(), we specify three names: 
-        //// (1) vertex shader file name
-        //// (2) fragment shader file name
-        //// (3) shader name used in the shader library
-        //// When we bind a shader to an object, we implement it as follows:
-        //// object->Add_Shader_Program(OpenGLShaderLibrary::Get_Shader("shader_name"));
-        //// Here "shader_name" needs to be one of the shader names you created previously with Add_Shader_From_File()
-
+        //// Load Shaders
         OpenGLShaderLibrary::Instance()->Add_Shader_From_File("shaders/basic.vert", "shaders/basic.frag", "basic");
-        OpenGLShaderLibrary::Instance()->Add_Shader_From_File("shaders/basic.vert", "shaders/environment.frag", "environment");
-        OpenGLShaderLibrary::Instance()->Add_Shader_From_File("shaders/stars.vert", "shaders/stars.frag", "stars");
-        OpenGLShaderLibrary::Instance()->Add_Shader_From_File("shaders/basic.vert", "shaders/alphablend.frag", "blend");
-        OpenGLShaderLibrary::Instance()->Add_Shader_From_File("shaders/billboard.vert", "shaders/alphablend.frag", "billboard");
-        OpenGLShaderLibrary::Instance()->Add_Shader_From_File("shaders/terrain.vert", "shaders/terrain.frag", "terrain");
-        OpenGLShaderLibrary::Instance()->Add_Shader_From_File("shaders/skybox.vert", "shaders/skybox.frag", "skybox");
+        OpenGLShaderLibrary::Instance()->Add_Shader_From_File("shaders/planet.vert", "shaders/planet.frag", "planet");
+        OpenGLShaderLibrary::Instance()->Add_Shader_From_File("shaders/ring.vert", "shaders/ring.frag", "ring");
+        OpenGLShaderLibrary::Instance()->Add_Shader_From_File("shaders/stars.vert", "shaders/space_bg.frag", "space_bg");
 
-        //// Load all the textures you need for the scene
-        //// In the function call of Add_Shader_From_File(), we specify two names:
-        //// (1) the texture's file name
-        //// (2) the texture used in the texture library
-        //// When we bind a texture to an object, we implement it as follows:
-        //// object->Add_Texture("tex_sampler", OpenGLTextureLibrary::Get_Texture("tex_name"));
-        //// Here "tex_sampler" is the name of the texture sampler2D you used in your shader, and
-        //// "tex_name" needs to be one of the texture names you created previously with Add_Texture_From_File()
+        //// Add Lights (synced to basic.frag and any extra .obj models)
 
-        OpenGLTextureLibrary::Instance()->Add_Texture_From_File("tex/earth_color.png", "sphere_color");
-        OpenGLTextureLibrary::Instance()->Add_Texture_From_File("tex/earth_normal.png", "sphere_normal");
-        OpenGLTextureLibrary::Instance()->Add_Texture_From_File("tex/bunny_color.jpg", "bunny_color");
-        OpenGLTextureLibrary::Instance()->Add_Texture_From_File("tex/bunny_normal.png", "bunny_normal");
-        OpenGLTextureLibrary::Instance()->Add_Texture_From_File("tex/window.png", "window_color");
-        OpenGLTextureLibrary::Instance()->Add_Texture_From_File("tex/buzz_color.png", "buzz_color");
-        OpenGLTextureLibrary::Instance()->Add_Texture_From_File("tex/star.png", "star_color");
+        // Light 0: Primary Sun (key light)
+        opengl_window->Add_Light(Vector3f(0.5f, 2.5f, 8.0f), Vector3f(0.15f, 0.15f, 0.15f), Vector3f(1.0f, 0.99f, 0.98f), Vector3f(0.8f, 0.9f, 1.0f));        // Light 1: Turquoise bounce light from the rings
+        opengl_window->Add_Light(Vector3f(-4.f, -2.5f, 2.f), Vector3f(0.02f, 0.06f, 0.08f), Vector3f(0.15f, 0.85f, 0.95f), Vector3f(0.2f, 0.6f, 0.7f));
 
-        //// Add all the lights you need for the scene (no more than 4 lights)
-        //// The four parameters are position, ambient, diffuse, and specular.
-        //// The lights you declared here will be synchronized to all shaders in uniform lights.
-        //// You may access these lights using lt[0].pos, lt[1].amb, lt[1].dif, etc.
-        //// You can also create your own lights by directly declaring them in a shader without using Add_Light().
-        //// Here we declared three default lights for you. Feel free to add/delete/change them at your will.
-
-        opengl_window->Add_Light(Vector3f(3, 1, 3), Vector3f(0.1, 0.1, 0.1), Vector3f(1, 1, 1), Vector3f(0.5, 0.5, 0.5)); 
-        opengl_window->Add_Light(Vector3f(0, 0, -5), Vector3f(0.1, 0.1, 0.1), Vector3f(0.9, 0.9, 0.9), Vector3f(0.5, 0.5, 0.5));
-        opengl_window->Add_Light(Vector3f(-5, 1, 3), Vector3f(0.1, 0.1, 0.1), Vector3f(0.9, 0.9, 0.9), Vector3f(0.5, 0.5, 0.5));
-
-        //// Add the background / environment
-        //// Here we provide you with four default options to create the background of your scene:
-        //// (1) Gradient color (like A1 and A2; if you want a simple background, use this one)
-        //// (2) Programmable Canvas (like A7 and A8; if you consider implementing noise or particles for the background, use this one)
-        //// (3) Sky box (cubemap; if you want to load six background images for a skybox, use this one)
-        //// (4) Sky sphere (if you want to implement a sky sphere, enlarge the size of the sphere to make it colver the entire scene and update its shaders for texture colors)
-        //// By default, Option (2) (Buzz stars) is turned on, and all the other three are commented out.
-        
-        //// Background Option (1): Gradient color
-        /*
-        {
-            auto bg = Add_Interactive_Object<OpenGLBackground>();
-            bg->Set_Color(OpenGLColor(0.1f, 0.1f, 0.1f, 1.f), OpenGLColor(0.3f, 0.1f, .1f, 1.f));
-            bg->Initialize();
-        }
-        */
-
-        //// Background Option (2): Programmable Canvas
-        //// By default, we load a GT buzz + a number of stars
+        //// dark Space Background with Random Stars
         {
             bgEffect = Add_Interactive_Object<OpenGLBgEffect>();
-            bgEffect->Add_Shader_Program(OpenGLShaderLibrary::Get_Shader("stars"));
-            bgEffect->Add_Texture("tex_buzz", OpenGLTextureLibrary::Get_Texture("buzz_color")); // bgEffect can also Add_Texture
+            bgEffect->Add_Shader_Program(OpenGLShaderLibrary::Get_Shader("space_bg"));
             bgEffect->Initialize();
         }
+
+        //// Erid 
+        {
+            auto planet = Add_Obj_Mesh_Object("obj/sphere.obj");
+            planet->Set_Model_Matrix(Matrix4f::Identity());
+
+            planet->Set_Ka(Vector3f(0.1f, 0.1f, 0.1f));
+            planet->Set_Kd(Vector3f(0.7f, 0.7f, 0.7f));
+            planet->Set_Ks(Vector3f(0.5f, 0.5f, 0.5f));
+            planet->Set_Shininess(32.f);
+
+            planet->Add_Shader_Program(OpenGLShaderLibrary::Get_Shader("planet"));
+        }
+
         
-        //// Background Option (3): Sky box
-        //// Here we provide a default implementation of a sky box; customize it for your own sky box
-        /*
+        //// Tilted Turquoise Rings
         {
-            // from https://www.humus.name/index.php?page=Textures
-            const std::vector<std::string> cubemap_files{
-                "cubemap/posx.jpg",     //// + X
-                "cubemap/negx.jpg",     //// - X
-                "cubemap/posy.jpg",     //// + Y
-                "cubemap/negy.jpg",     //// - Y
-                "cubemap/posz.jpg",     //// + Z
-                "cubemap/negz.jpg",     //// - Z 
+            float s = 3.5f;
+            std::vector<Vector3> vertices = {
+                Vector3(-s, 0, -s), Vector3(s, 0, -s),
+                Vector3(s, 0, s),   Vector3(-s, 0, s)
             };
-            OpenGLTextureLibrary::Instance()->Add_CubeMap_From_Files(cubemap_files, "cube_map");
+            // Both winding orders so the ring is visible from above and below
+            std::vector<Vector3i> elements = {
+                Vector3i(0, 1, 2), Vector3i(0, 2, 3),
+                Vector3i(0, 2, 1), Vector3i(0, 3, 2)
+            };
 
-            skybox = Add_Interactive_Object<OpenGLSkybox>();
-            skybox->Add_Shader_Program(OpenGLShaderLibrary::Get_Shader("skybox"));
-            skybox->Initialize();
-        }
-        */
+            auto ring = Add_Tri_Mesh_Object(vertices, elements);
+            ring->mesh.Uvs() = { Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1) };
 
-        //// Background Option (4): Sky sphere
-        //// Here we provide a default implementation of a textured sphere; customize it for your own sky sphere
-        {
-            //// create object by reading an obj mesh
-            auto sphere = Add_Obj_Mesh_Object("obj/sphere.obj");
+            // Tilt front down (ax) and right side up (az) to match your first project's ring angle
+            float ax = 0.35f;
+            float az = 0.22f;
+            Matrix4f rx, rz;
+            rx << 1, 0, 0, 0,
+                  0, std::cos(ax), -std::sin(ax), 0,
+                  0, std::sin(ax),  std::cos(ax), 0,
+                  0, 0, 0, 1;
+            rz << std::cos(az), -std::sin(az), 0, 0,
+                  std::sin(az),  std::cos(az), 0, 0,
+                  0, 0, 1, 0,
+                  0, 0, 0, 1;
 
-            //// set object's transform
-            Matrix4f t;
-            t << 1, 0, 0, -1.5,
-                0, 1, 0, -1,
-                0, 0, 1, 0.5,
-                0, 0, 0, 1;
-            sphere->Set_Model_Matrix(t);
-
-            //// set object's material
-            sphere->Set_Ka(Vector3f(0.1, 0.1, 0.1));
-            sphere->Set_Kd(Vector3f(0.7, 0.7, 0.7));
-            sphere->Set_Ks(Vector3f(2, 2, 2));
-            sphere->Set_Shininess(128);
-
-            //// bind texture to object
-            sphere->Add_Texture("tex_color", OpenGLTextureLibrary::Get_Texture("sphere_color"));
-            sphere->Add_Texture("tex_normal", OpenGLTextureLibrary::Get_Texture("sphere_normal"));
-
-            //// bind shader to object
-            sphere->Add_Shader_Program(OpenGLShaderLibrary::Get_Shader("basic"));
+            ring->Set_Model_Matrix(rz * rx);
+            ring->Add_Shader_Program(OpenGLShaderLibrary::Get_Shader("ring"));
         }
 
-        //// Here we load a bunny object with the basic shader to show how to add an object into the scene
-        {
-            //// create object by reading an obj mesh
-            auto bunny = Add_Obj_Mesh_Object("obj/bunny.obj");
-
-            //// set object's transform
-            Matrix4f t;
-            t << 1, 0, 0, 1.5,
-                0, 1, 0, 0,
-                0, 0, 1, 0,
-                0, 0, 0, 1;
-            bunny->Set_Model_Matrix(t);
-
-            //// set object's material
-            bunny->Set_Ka(Vector3f(0.1, 0.1, 0.1));
-            bunny->Set_Kd(Vector3f(0.7, 0.7, 0.7));
-            bunny->Set_Ks(Vector3f(2, 2, 2));
-            bunny->Set_Shininess(128);
-
-            //// bind texture to object
-            bunny->Add_Texture("tex_color", OpenGLTextureLibrary::Get_Texture("bunny_color"));
-            bunny->Add_Texture("tex_normal", OpenGLTextureLibrary::Get_Texture("bunny_normal"));
-
-            //// bind shader to object
-            bunny->Add_Shader_Program(OpenGLShaderLibrary::Get_Shader("basic"));
-        }
-
-        //// Here we show an example of adding a mesh with noise-terrain (A6)
-        {
-            //// create object by reading an obj mesh
-            auto terrain = Add_Obj_Mesh_Object("obj/plane.obj");
-
-            //// set object's transform
-            Matrix4f r, s, t;
-            r << 1, 0, 0, 0,
-                0, 0.5, 0.67, 0,
-                0, -0.67, 0.5, 0,
-                0, 0, 0, 1;
-            s << 0.5, 0, 0, 0,
-                0, 0.5, 0, 0,
-                0, 0, 0.5, 0,
-                0, 0, 0, 1;
-            t << 1, 0, 0, -2,
-                 0, 1, 0, 0.5,
-                 0, 0, 1, 0,
-                 0, 0, 0, 1,
-            terrain->Set_Model_Matrix(t * s * r);
-
-            //// set object's material
-            terrain->Set_Ka(Vector3f(0.1f, 0.1f, 0.1f));
-            terrain->Set_Kd(Vector3f(0.7f, 0.7f, 0.7f));
-            terrain->Set_Ks(Vector3f(1, 1, 1));
-            terrain->Set_Shininess(128.f);
-
-            //// bind shader to object (we do not bind texture for this object because we create noise for texture)
-            terrain->Add_Shader_Program(OpenGLShaderLibrary::Get_Shader("terrain"));
-        }
-
-        //// Here we show an example of adding a transparent object with alpha blending
-        //// This example will be useful if you implement objects such as tree leaves, grass blades, flower pedals, etc.
-        //// Alpha blending will be turned on automatically if your texture has the alpha channel
-        {
-            //// create object by reading an obj mesh
-            auto sqad = Add_Obj_Mesh_Object("obj/sqad.obj");
-
-            //// set object's transform
-            Matrix4f t;
-            t << 1, 0, 0, -0.5,
-                0, 1, 0, 0,
-                0, 0, 1, 1.5,
-                0, 0, 0, 1;
-            sqad->Set_Model_Matrix(t);
-
-            //// bind texture to object
-            sqad->Add_Texture("tex_color", OpenGLTextureLibrary::Get_Texture("window_color"));
-
-            //// bind shader to object
-            sqad->Add_Shader_Program(OpenGLShaderLibrary::Get_Shader("blend"));
-        }
-
-        //// Here we show an example of adding a billboard particle with a star shape using alpha blending
-        //// The billboard is rendered with its texture and is always facing the camera.
-        //// This example will be useful if you plan to implement a CPU-based particle system.
-        {
-            //// create object by reading an obj mesh
-            auto sqad = Add_Obj_Mesh_Object("obj/sqad.obj");
-
-            //// set object's transform
-            Matrix4f t;
-            t << 1, 0, 0, 0,
-                 0, 1, 0, 0,
-                 0, 0, 1, 2.5,
-                 0, 0, 0, 1;
-            sqad->Set_Model_Matrix(t);
-
-            //// bind texture to object
-            sqad->Add_Texture("tex_color", OpenGLTextureLibrary::Get_Texture("star_color"));
-
-            //// bind shader to object
-            sqad->Add_Shader_Program(OpenGLShaderLibrary::Get_Shader("billboard"));
-        }
-
-        //// Here we show an example of shading (ray-tracing) a sphere with environment mapping
-        /*
-        {
-            //// create object by reading an obj mesh
-            auto sphere2 = Add_Obj_Mesh_Object("obj/sphere.obj");
-
-            //// set object's transform
-            Matrix4f t;
-            t << .6, 0, 0, 0,
-                0, .6, 0, -.5,
-                0, 0, .6, 1,
-                0, 0, 0, 1;
-            sphere2->Set_Model_Matrix(t);
-
-            //// bind shader to object
-            sphere2->Add_Shader_Program(OpenGLShaderLibrary::Get_Shader("environment")); // bind shader to object
-        }
-        */
-
-        //// Here we create a mesh object with two triangle specified using a vertex array and a triangle array.
-        //// This is an example showing how to create a mesh object without reading an .obj file. 
-        //// If you are creating your own L-system, you may use this function to visualize your mesh.
-        {
-            std::vector<Vector3> vertices = { Vector3(0.5, 0, 0), Vector3(1, 0, 0), Vector3(1, 1, 0), Vector3(0, 1, 0) };
-            std::vector<Vector3i> elements = { Vector3i(0, 1, 2), Vector3i(0, 2, 3) };
-            auto obj = Add_Tri_Mesh_Object(vertices, elements);
-            // ! you can also set uvs 
-            obj->mesh.Uvs() = { Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1) };
-
-            Matrix4f t;
-            t << 1, 0, 0, -0.5,
-                0, 1, 0, -1.5,
-                0, 0, 1, 0,
-                0, 0, 0, 1;
-
-            obj->Set_Model_Matrix(t);
-
-            obj->Add_Texture("tex_color", OpenGLTextureLibrary::Get_Texture("buzz_color"));
-
-            obj->Add_Shader_Program(OpenGLShaderLibrary::Get_Shader("basic"));
-        }
-
-        //// This for-loop updates the rendering model for each object on the list
-        for (auto &mesh_obj : mesh_object_array){
+        //// initialize all meshes 
+        for (auto &mesh_obj : mesh_object_array) {
             Set_Polygon_Mode(mesh_obj, PolygonMode::Fill);
             Set_Shading_Mode(mesh_obj, ShadingMode::TexAlpha);
             mesh_obj->Set_Data_Refreshed();
